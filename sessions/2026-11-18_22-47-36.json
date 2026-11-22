@@ -1,0 +1,101 @@
+{
+  "current_session": "2026-11-18_22-47-36",
+  "messages": [
+    {
+      "role": "user",
+      "content": "w"
+    },
+    {
+      "role": "user",
+      "content": "hello"
+    },
+    {
+      "role": "user",
+      "content": "告"
+    },
+    {
+      "role": "user",
+      "content": "浩"
+    },
+    {
+      "role": "user",
+      "content": "肟"
+    },
+    {
+      "role": "user",
+      "content": "生"
+    },
+    {
+      "role": "user",
+      "content": "福"
+    },
+    {
+      "role": "user",
+      "content": "hello"
+    },
+    {
+      "role": "user",
+      "content": "hello"
+    },
+    {
+      "role": "assistant",
+      "content": "你好呀！来玩猜字谜吧～\n\n谜面：“一口咬掉牛尾巴”（打一字）。"
+    },
+    {
+      "role": "user",
+      "content": "福"
+    },
+    {
+      "role": "assistant",
+      "content": "不对哦，再想想~ 提示：这个字和“告诉”的“告”有关，看看“牛”的尾巴怎么没的。"
+    },
+    {
+      "role": "user",
+      "content": "生"
+    },
+    {
+      "role": "assistant",
+      "content": "不对哦，再想想~ 提示：“牛”字去掉尾巴后，再加一个“口”。"
+    },
+    {
+      "role": "user",
+      "content": "肟"
+    },
+    {
+      "role": "assistant",
+      "content": "不对哦，再想想~ 别忘了前面还有个“口”把牛尾巴“咬掉”了呢。"
+    },
+    {
+      "role": "user",
+      "content": "浩"
+    },
+    {
+      "role": "assistant",
+      "content": "不对哦，再想想~ “牛”尾巴没了，剩个“告”的架子，嘴（口）已经在咬啦。"
+    },
+    {
+      "role": "user",
+      "content": "告"
+    },
+    {
+      "role": "assistant",
+      "content": "太棒了！就是“告”字！要不要再来一题？"
+    },
+    {
+      "role": "user",
+      "content": "hello"
+    },
+    {
+      "role": "assistant",
+      "content": "谜面：“一加一不是二”（打一字）。"
+    },
+    {
+      "role": "user",
+      "content": "w"
+    },
+    {
+      "role": "assistant",
+      "content": "不对哦，再想想~ 提示：把两个“一”叠起来，中间加一竖试试。"
+    }
+  ]
+}

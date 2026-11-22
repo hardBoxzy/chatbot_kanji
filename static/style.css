@@ -646,6 +646,34 @@ body {
 
 .header-left {
     flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.header-titles {
+    min-width: 0;
+}
+
+.btn-menu {
+    display: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    background-color: transparent;
+    color: var(--text-primary);
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.btn-menu:hover {
+    background-color: var(--bg-color);
+}
+
+.sidebar-backdrop {
+    display: none;
 }
 
 .theme-switcher {
@@ -846,19 +874,81 @@ body.theme-dark .footer-text {
 
 /* ==================== 响应式设计 ==================== */
 @media (max-width: 768px) {
+    body,
+    .app-container {
+        height: 100vh;
+        height: 100dvh;
+    }
+
     .sidebar {
         position: fixed;
-        left: -320px;
+        top: 0;
+        left: -280px;
         height: 100vh;
+        height: 100dvh;
         z-index: 100;
         transition: left 0.3s ease;
     }
-    
+
     .sidebar.open {
         left: 0;
     }
-    
+
+    .sidebar-backdrop.show {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 99;
+    }
+
     .chat-container {
         width: 100%;
+    }
+
+    /* 右側のゲーム説明欄はスマホでは非表示にして、チャットに画面幅を使う */
+    .info-sidebar {
+        display: none;
+    }
+
+    .btn-menu {
+        display: inline-flex;
+    }
+
+    .chat-header {
+        padding: 12px 16px;
+    }
+
+    .chat-header h1 {
+        font-size: 1.2rem;
+    }
+
+    .chat-messages {
+        padding: 16px;
+    }
+
+    .chat-input-container {
+        padding: 12px 16px;
+    }
+
+    .message {
+        max-width: 88%;
+    }
+}
+
+@media (max-width: 480px) {
+    .message-avatar {
+        width: 30px;
+        height: 30px;
+        font-size: 15px;
+    }
+
+    .message-content {
+        font-size: 13px;
+        padding: 10px 14px;
+    }
+
+    .chat-input-wrapper {
+        padding: 6px 6px 6px 16px;
     }
 }

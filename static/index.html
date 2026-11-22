@@ -1,76 +1,84 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>汉字谜盒</title>
+    <title>漢字なぞなぞ</title>
     <link rel="stylesheet" href="/static/style.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪄</text></svg>" type="image/svg+xml">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🀄️</text></svg>" type="image/svg+xml">
 </head>
 <body>
     <div class="app-container">
-        <!-- 左侧控制面板 -->
+        <!-- 左側コントロールパネル -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <h2>🪄 汉字谜盒控制台</h2>
+                <h2>🀄️ 漢字なぞなぞ <br>コントロールパネル</h2>
             </div>
 
-            <!-- 分割线 -->
+            <!-- 区切り線 -->
             <hr class="divider">
 
-            <!-- 新建会话按钮 -->
+            <!-- 新規ゲームボタン -->
             <button class="btn btn-primary btn-full" id="newSessionBtn">
-                <span>✏️</span> 新建游戏
+                <span>✏️</span> 新しいゲーム
             </button>
 
 
 
-            <!-- 会话历史 -->
+            <!-- ゲーム履歴 -->
             <div class="session-section">
-                <h3>游戏记录</h3>
+                <h3>ゲーム履歴</h3>
                 <div class="session-list" id="sessionList">
-                    <!-- 会话列表将动态生成 -->
+                    <!-- セッションリストは動的に生成されます -->
                 </div>
             </div>
         </aside>
-        
-        <!-- 中间交互消息区域 -->
+
+        <!-- スマホ表示時に左サイドバーを閉じるための背景オーバーレイ -->
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+        <!-- 中央のチャットエリア -->
         <main class="chat-container">
-            <!-- 标题栏 -->
+            <!-- ヘッダー -->
             <header class="chat-header">
                 <div class="header-left">
-                    <h1>🪄 汉字谜盒</h1>
-                    <span class="session-name" id="sessionName">会话名称: </span>
+                    <button class="btn btn-menu" id="menuBtn" title="メニューを開く">
+                        <span>☰</span>
+                    </button>
+                    <div class="header-titles">
+                        <h1>🀄️ 漢字なぞなぞ</h1>
+                        <span class="session-name" id="sessionName">ゲーム名: </span>
+                    </div>
                 </div>
                 <div class="theme-switcher">
-                    <button class="btn btn-theme" id="themeBtn" title="切换背景色">
+                    <button class="btn btn-theme" id="themeBtn" title="背景色を切り替え">
                         <span>🎨</span>
                     </button>
                     <div class="theme-dropdown" id="themeDropdown">
                         <div class="theme-option" data-theme="light">
                             <span class="theme-color theme-light"></span>
-                            <span>白色</span>
+                            <span>ホワイト</span>
                         </div>
                         <div class="theme-option" data-theme="dark">
                             <span class="theme-color theme-dark"></span>
-                            <span>暗黑</span>
+                            <span>ダーク</span>
                         </div>
                     </div>
                 </div>
             </header>
-            
-            <!-- 聊天消息区域 -->
+
+            <!-- チャットメッセージエリア -->
             <div class="chat-messages" id="chatMessages">
-                <!-- 消息将动态生成 -->
+                <!-- メッセージは動的に生成されます -->
             </div>
-            
-            <!-- 输入区域 -->
+
+            <!-- 入力エリア -->
             <div class="chat-input-container">
                 <div class="chat-input-wrapper">
-                    <input type="text" 
-                           class="chat-input" 
-                           id="chatInput" 
-                           placeholder="输入你的答案，或者问我要新题目~"
+                    <input type="text"
+                           class="chat-input"
+                           id="chatInput"
+                           placeholder="答えを入力するか、新しい問題をリクエストしてね～"
                            autocomplete="off">
                     <button class="btn btn-send" id="sendBtn">
                         <span>➤</span>
@@ -78,50 +86,50 @@
                 </div>
             </div>
         </main>
-        
-        <!-- 右侧游戏简介栏 -->
+
+        <!-- 右側のゲーム説明欄 -->
         <aside class="info-sidebar">
             <div class="info-header">
-                <h2>🪄 游戏简介</h2>
+                <h2>🀄️ ゲーム概要</h2>
             </div>
-            
+
             <div class="info-content">
                 <div class="info-section">
-                    <p><strong>汉字谜盒 是一款基于人工智能的字谜互动游戏，专为汉字爱好者设计。在这里，你将与AI机器人进行有趣的猜字挑战！</strong></p>
+                    <p><strong>漢字なぞなぞ は、AIを使った漢字クイズゲームです。漢字好きのために作られたこのゲームで、AIと一緒に楽しい漢字当てチャレンジをしよう！</strong></p>
                 </div>
-                
+
                 <div class="info-section">
-                    <h3>🎮 核心玩法</h3>
-                    <p>AI会随机出一道经典字谜（如"一口咬掉牛尾巴"），你需要根据谜面提示猜出对应的汉字，AI会根据你的回答给出相应的提示，并给出最终的答案。</p>
+                    <h3>🎮 基本の遊び方</h3>
+                    <p>AIがランダムに古典的な字謎（漢字の形や組み合わせをヒントにした謎かけ）を出題します。ヒントをもとに対応する漢字を当ててください。AIはあなたの回答に応じて適切なヒントを出し、最後には正解を教えてくれます。</p>
                 </div>
-                
+
                 <div class="info-section">
-                    <h3>✨ 特色功能</h3>
+                    <h3>✨ 特徴</h3>
                     <ul class="feature-list">
-                        <li><strong>智能判题：</strong>AI精准判断你的答案是否正确，答对即获即时夸奖</li>
-                        <li><strong>贴心提示：</strong>猜错时提供线索引导，不会直接透露答案</li>
-                        <li><strong>无限挑战：</strong>每次出题完全随机，永不重复</li>
-                        <li><strong>会话记忆：</strong>游戏记录自动保存，随时回顾精彩对局</li>
+                        <li><strong>的確な判定：</strong>AIが正誤を正確に判断し、正解したらすぐに褒めてくれます</li>
+                        <li><strong>丁寧なヒント：</strong>間違えたときはヒントを出しますが、答えをすぐには教えません</li>
+                        <li><strong>無限チャレンジ：</strong>出題は完全ランダムで、同じ問題は出ません</li>
+                        <li><strong>セッション記憶：</strong>ゲーム履歴が自動保存され、いつでも振り返れます</li>
                     </ul>
                 </div>
-                
+
                 <div class="info-section">
-                    <h3>🎯 适合人群</h3>
+                    <h3>🎯 こんな人におすすめ</h3>
                     <ul class="audience-list">
-                        <li>汉字文化爱好者</li>
-                        <li>语文学习辅助工具</li>
-                        <li>课堂教学演示素材</li>
-                        <li>休闲娱乐解谜玩家</li>
+                        <li>漢字文化が好きな方</li>
+                        <li>国語学習の補助ツールとして</li>
+                        <li>授業のデモ教材として</li>
+                        <li>息抜きにパズルを楽しみたい方</li>
                     </ul>
                 </div>
-                
+
                 <div class="info-section footer-text">
-                    <p><strong>快来挑战你的汉字智慧，在轻松互动中感受汉字的无穷魅力！</strong></p>
+                    <p><strong>さあ、あなたの漢字力を試してみよう。楽しく遊びながら、漢字の奥深い魅力を感じてください！</strong></p>
                 </div>
             </div>
         </aside>
     </div>
-    
+
     <script src="/static/app.js"></script>
 </body>
 </html>

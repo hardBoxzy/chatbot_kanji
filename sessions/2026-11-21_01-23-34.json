@@ -1,0 +1,17 @@
+{
+  "current_session": "2026-11-21_01-23-34",
+  "messages": [
+    {
+      "role": "user",
+      "content": "hi"
+    },
+    {
+      "role": "user",
+      "content": "hi"
+    },
+    {
+      "role": "assistant",
+      "content": "你好！欢迎来玩字谜～今天先来一题：**“一家十一口”**（打一字）。猜猜看？"
+    }
+  ]
+}

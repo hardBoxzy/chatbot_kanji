@@ -1,18 +1,51 @@
 /**
- * 脑筋急转弯AI机器人 - 前端交互逻辑
+ * 漢字なぞなぞAIボット - フロントエンド処理
  */
 
-// ==================== 全局状态 ====================
+// ==================== グローバル状態 ====================
 const state = {
     currentSession: null,
     messages: [],
     isLoading: false
 };
 
-// API 基础URL
+// APIベースURL
 const API_BASE_URL = '/api';
 
-// ==================== DOM 元素 ====================
+// ==================== クライアント識別 ====================
+
+// UUID v4を生成（crypto.randomUUIDはHTTPS/localhost以外のセキュアでないコンテキストでは使えないためフォールバックを用意）
+function generateUUID() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+    });
+}
+
+// ブラウザごとのclient_idを取得（なければ生成して保存）
+function getClientId() {
+    let clientId = localStorage.getItem('client_id');
+    if (!clientId) {
+        clientId = generateUUID();
+        localStorage.setItem('client_id', clientId);
+    }
+    return clientId;
+}
+
+// 全APIリクエストにX-Client-Idヘッダーを付与するfetchラッパー
+function apiFetch(url, options = {}) {
+    const headers = {
+        ...(options.headers || {}),
+        'X-Client-Id': getClientId()
+    };
+    return fetch(url, { ...options, headers });
+}
+
+// ==================== DOM要素 ====================
 const elements = {
     sessionList: document.querySelector('#sessionList'),
     chatMessages: document.querySelector('#chatMessages'),
@@ -24,29 +57,32 @@ const elements = {
     nature: document.querySelector('#nature'),
     difficulty: document.querySelector('#difficulty'),
     themeBtn: document.querySelector('#themeBtn'),
-    themeDropdown: document.querySelector('#themeDropdown')
+    themeDropdown: document.querySelector('#themeDropdown'),
+    menuBtn: document.querySelector('#menuBtn'),
+    sidebar: document.querySelector('.sidebar'),
+    sidebarBackdrop: document.querySelector('#sidebarBackdrop')
 };
 
-// ==================== 初始化 ====================
+// ==================== 初期化 ====================
 document.addEventListener('DOMContentLoaded', async () => {
     await init();
 });
 
 async function init() {
-    // 绑定事件监听器
+    // イベントリスナーを登録
     bindEventListeners();
-    
-    // 加载会话列表
+
+    // セッションリストを読み込む
     await loadSessionList();
-    
-    // 如果没有当前会话，创建一个新会话
+
+    // 現在のセッションがなければ新規作成
     if (!state.currentSession) {
         await createNewSession();
     }
 }
 
 function bindEventListeners() {
-    // 发送消息
+    // メッセージ送信
     elements.sendBtn.addEventListener('click', sendMessage);
     elements.chatInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -54,36 +90,56 @@ function bindEventListeners() {
             sendMessage();
         }
     });
-    
-    // 新建会话（服务端已自动保存聊天记录，无需再调用保存接口）
+
+    // 新規セッション作成（サーバー側で自動保存されるため、保存APIの呼び出しは不要）
     elements.newSessionBtn.addEventListener('click', async () => {
         await createNewSession();
     });
-    
-    // 主题切换
+
+    // テーマ切り替え
     bindThemeSwitcher();
+
+    // モバイル用メニューの開閉
+    bindMobileMenu();
 }
 
-// ==================== 主题切换功能 ====================
+// ==================== モバイル用メニュー ====================
+
+function openMobileMenu() {
+    elements.sidebar.classList.add('open');
+    elements.sidebarBackdrop.classList.add('show');
+}
+
+function closeMobileMenu() {
+    elements.sidebar.classList.remove('open');
+    elements.sidebarBackdrop.classList.remove('show');
+}
+
+function bindMobileMenu() {
+    elements.menuBtn.addEventListener('click', openMobileMenu);
+    elements.sidebarBackdrop.addEventListener('click', closeMobileMenu);
+}
+
+// ==================== テーマ切り替え機能 ====================
 
 function bindThemeSwitcher() {
-    // 点击主题按钮显示/隐藏下拉菜单
+    // テーマボタンをクリックしてドロップダウンを表示/非表示
     elements.themeBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         elements.themeDropdown.classList.toggle('show');
     });
-    
-    // 点击页面其他地方关闭下拉菜单
+
+    // 他の場所をクリックしたらドロップダウンを閉じる
     document.addEventListener('click', () => {
         elements.themeDropdown.classList.remove('show');
     });
-    
-    // 点击下拉菜单内部不关闭
+
+    // ドロップダウン内部のクリックでは閉じない
     elements.themeDropdown.addEventListener('click', (e) => {
         e.stopPropagation();
     });
-    
-    // 主题选项点击事件
+
+    // テーマ選択時の処理
     const themeOptions = elements.themeDropdown.querySelectorAll('.theme-option');
     themeOptions.forEach(option => {
         option.addEventListener('click', () => {
@@ -92,38 +148,38 @@ function bindThemeSwitcher() {
             elements.themeDropdown.classList.remove('show');
         });
     });
-    
-    // 加载保存的主题
+
+    // 保存されたテーマを読み込む
     loadSavedTheme();
 }
 
 function applyTheme(theme) {
-    // 移除所有主题类
+    // すべてのテーマクラスを削除
     document.body.classList.remove('theme-dark');
-    
-    // 应用新主题
+
+    // 新しいテーマを適用
     if (theme === 'dark') {
         document.body.classList.add('theme-dark');
     }
-    // light 主题不需要添加类，使用默认样式
-    
-    // 保存主题到本地存储
+    // lightテーマはデフォルトのスタイルを使うのでクラス追加は不要
+
+    // テーマをローカルストレージに保存
     localStorage.setItem('brain-teaser-theme', theme);
-    
-    // 更新选中状态（使用requestAnimationFrame确保DOM更新完成）
+
+    // 選択状態を更新（requestAnimationFrameでDOM更新完了を保証）
     requestAnimationFrame(() => {
         updateThemeSelection(theme);
     });
 }
 
 function updateThemeSelection(theme) {
-    // 移除所有选中状态
+    // すべての選択状態を解除
     const themeOptions = elements.themeDropdown.querySelectorAll('.theme-option');
     themeOptions.forEach(option => {
         option.classList.remove('active');
     });
-    
-    // 为当前主题添加选中状态
+
+    // 現在のテーマに選択状態を付与
     const activeOption = elements.themeDropdown.querySelector(`[data-theme="${theme}"]`);
     if (activeOption) {
         activeOption.classList.add('active');
@@ -132,62 +188,62 @@ function updateThemeSelection(theme) {
 
 function loadSavedTheme() {
     const savedTheme = localStorage.getItem('brain-teaser-theme') || 'light';
-    // 直接应用主题并更新选中状态
+    // 直接テーマを適用して選択状態を更新
     applyTheme(savedTheme);
 }
 
-// ==================== 会话管理 ====================
+// ==================== セッション管理 ====================
 
 async function loadSessionList() {
     try {
-        const response = await fetch(`${API_BASE_URL}/sessions`);
+        const response = await apiFetch(`${API_BASE_URL}/sessions`);
         const result = await response.json();
-        
+
         if (result.code === 200) {
             const sessions = result.data;
             renderSessionList(sessions);
-            
-            // 如果有会话，加载最新的一个
+
+            // セッションがあれば最新のものを読み込む
             if (sessions.length > 0 && !state.currentSession) {
                 await loadSession(sessions[0]);
             }
         } else {
-            showError(result.message || '加载会话列表失败');
+            showError(result.message || 'セッションリストの読み込みに失敗しました');
         }
     } catch (error) {
-        console.error('加载会话列表失败:', error);
-        showError('加载会话列表失败');
+        console.error('セッションリストの読み込みに失敗しました:', error);
+        showError('セッションリストの読み込みに失敗しました');
     }
 }
 
 function renderSessionList(sessions) {
     elements.sessionList.innerHTML = '';
-    
+
     sessions.forEach(sessionId => {
         const sessionItem = document.createElement('div');
         sessionItem.className = 'session-item';
-        
+
         const isActive = sessionId === state.currentSession;
-        
+
         sessionItem.innerHTML = `
-            <button class="session-btn ${isActive ? 'btn-active' : 'btn-secondary'}" 
+            <button class="session-btn ${isActive ? 'btn-active' : 'btn-secondary'}"
                     data-session="${sessionId}">
                 ${sessionId}
             </button>
-            <button class="btn btn-icon" data-delete="${sessionId}" title="删除会话">❌️</button>
+            <button class="btn btn-icon" data-delete="${sessionId}" title="セッションを削除">❌️</button>
         `;
-        
-        // 加载会话事件
+
+        // セッション読み込みイベント
         const loadBtn = sessionItem.querySelector(`[data-session="${sessionId}"]`);
         loadBtn.addEventListener('click', () => loadSession(sessionId));
-        
-        // 删除会话事件
+
+        // セッション削除イベント
         const deleteBtn = sessionItem.querySelector(`[data-delete="${sessionId}"]`);
         deleteBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             deleteSession(sessionId);
         });
-        
+
         elements.sessionList.appendChild(sessionItem);
     });
 }
@@ -195,150 +251,199 @@ function renderSessionList(sessions) {
 async function loadSession(sessionId) {
     try {
         state.currentSession = sessionId;
-        const response = await fetch(`${API_BASE_URL}/sessions/${sessionId}`);
+        const response = await apiFetch(`${API_BASE_URL}/sessions/${sessionId}`);
         if (!response.ok) {
-            throw new Error('会话不存在');
+            throw new Error('セッションが存在しません');
         }
-        
+
         const result = await response.json();
-        
+
         if (result.code === 200) {
             const sessionData = result.data;
-            
-            // 更新状态
+
+            // 状態を更新
             state.messages = sessionData.messages || [];
-            elements.sessionName.textContent = `会话名称: ${sessionId}`;
-            
-            // 渲染消息
+            elements.sessionName.textContent = `ゲーム名: ${sessionId}`;
+
+            // メッセージを描画
             renderMessages();
-            
-            // 刷新会话列表以更新激活状态
+
+            // アクティブ状態を更新するためセッションリストを再読み込み
             await loadSessionList();
+
+            // モバイルではセッション選択後にメニューを閉じる
+            closeMobileMenu();
         } else {
-            showError(result.message || '加载会话失败');
+            showError(result.message || 'セッションの読み込みに失敗しました');
         }
     } catch (error) {
-        console.error('加载会话失败:', error);
-        showError('加载会话失败');
+        console.error('セッションの読み込みに失敗しました:', error);
+        showError('セッションの読み込みに失敗しました');
     }
 }
 
 async function createNewSession() {
-    // 检查当前会话是否为空（无任何消息内容）
+    // 現在のセッションが空かどうかを確認（メッセージが一件もない場合）
     if (state.currentSession && state.messages.length === 0) {
-        // 当前会话为空，不创建新会话
-        alert('当前游戏尚未开始，无需创建新游戏');
+        // 現在のセッションが空なので新規作成しない
+        alert('まだゲームが始まっていません。新しいゲームを作成する必要はありません');
         return;
     }
-    
+
     try {
-        const response = await fetch(`${API_BASE_URL}/sessions`, {
+        const response = await apiFetch(`${API_BASE_URL}/sessions`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' }
         });
-        
+
         const result = await response.json();
-        
-        // 更新状态
+
+        // 状態を更新
         if (result.code === 200 && result.data){
             state.currentSession = result.data;
             state.messages = [];
 
-            // 更新UI
-            elements.sessionName.textContent = `会话名称: ${state.currentSession}`;
+            // UIを更新
+            elements.sessionName.textContent = `ゲーム名: ${state.currentSession}`;
             renderMessages();
 
-            // 刷新会话列表
+            // セッションリストを再読み込み
             await loadSessionList();
+
+            // AIから最初の挨拶・出題をリクエスト
+            await requestInitialGreeting();
         } else {
-            showError(result.message || '创建会话失败');
+            showError(result.message || 'セッションの作成に失敗しました');
         }
     } catch (error) {
-        console.error('创建会话失败:', error);
-        showError('创建会话失败');
+        console.error('セッションの作成に失敗しました:', error);
+        showError('セッションの作成に失敗しました');
+    }
+}
+
+// ==================== 最初の挨拶 ====================
+
+async function requestInitialGreeting() {
+    state.isLoading = true;
+    // 空状態の表示をクリアしてから読み込み状態を出す
+    elements.chatMessages.innerHTML = '';
+    showLoading();
+
+    try {
+        // ユーザー発言なしでAPIを呼び出し、AIに最初の挨拶・出題をしてもらう
+        const response = await apiFetch(`${API_BASE_URL}/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                session_id: state.currentSession,
+                message: ''
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error('AIの応答に失敗しました');
+        }
+
+        const result = await response.json();
+
+        hideLoading();
+
+        if (result.code === 200) {
+            // AIの最初のメッセージのみをUIに追加（ユーザー発言は表示しない）
+            appendMessageToUI('assistant', result.data);
+            state.messages.push({ role: 'assistant', content: result.data });
+        } else {
+            throw new Error(result.message || 'AIの応答に失敗しました');
+        }
+    } catch (error) {
+        console.error('AIの最初のメッセージの取得に失敗しました:', error);
+        hideLoading();
+        showError('AIの最初のメッセージの取得に失敗しました');
+    } finally {
+        state.isLoading = false;
     }
 }
 
 async function deleteSession(sessionId) {
-    if (!confirm(`确定要删除游戏记录 "${sessionId}" 吗？`)) {
+    if (!confirm(`ゲーム履歴「${sessionId}」を削除してもよろしいですか？`)) {
         return;
     }
-    
+
     try {
-        const response = await fetch(`${API_BASE_URL}/sessions/${sessionId}`, {
+        const response = await apiFetch(`${API_BASE_URL}/sessions/${sessionId}`, {
             method: 'DELETE'
         });
-        
+
         const result = await response.json();
-        
+
         if (result.code !== 200) {
-            throw new Error(result.message || '删除失败');
+            throw new Error(result.message || '削除に失敗しました');
         }
-        
-        // 如果删除的是当前会话，重置状态
+
+        // 削除したのが現在のセッションならば状態をリセット
         if (sessionId === state.currentSession) {
             state.currentSession = null;
             state.messages = [];
-            elements.sessionName.textContent = '会话名称: ';
+            elements.sessionName.textContent = 'ゲーム名: ';
             renderMessages();
         }
-        
-        // 刷新会话列表
+
+        // セッションリストを再読み込み
         await loadSessionList();
-        
-        // 如果没有会话了，创建新会话
-        const sessionsResponse = await fetch(`${API_BASE_URL}/sessions`);
+
+        // セッションがなくなったら新規作成
+        const sessionsResponse = await apiFetch(`${API_BASE_URL}/sessions`);
         const sessionsResult = await sessionsResponse.json();
         const sessions = sessionsResult.data || [];
         if (sessions.length === 0) {
             await createNewSession();
         }
-        
+
     } catch (error) {
-        console.error('删除会话失败:', error);
-        showError('删除会话失败');
+        console.error('セッションの削除に失敗しました:', error);
+        showError('セッションの削除に失敗しました');
     }
 }
 
-// ==================== 消息管理 ====================
+// ==================== メッセージ管理 ====================
 
 function renderMessages() {
     elements.chatMessages.innerHTML = '';
-    
+
     if (state.messages.length === 0) {
         elements.chatMessages.innerHTML = `
             <div class="empty-state">
                 <div class="empty-state-icon">🪄</div>
-                <div class="empty-state-text">开始汉字谜盒挑战吧~</div>
+                <div class="empty-state-text">漢字なぞなぞチャレンジを始めよう～</div>
             </div>
         `;
         return;
     }
-    
+
     state.messages.forEach(msg => {
         appendMessageToUI(msg.role, msg.content);
     });
-    
+
     scrollToBottom();
 }
 
 function appendMessageToUI(role, content) {
     const messageDiv = document.createElement('div');
     messageDiv.className = `message ${role}`;
-    
+
     const avatar = role === 'user' ? '🤓' : '🪄';
-    
+
     messageDiv.innerHTML = `
         <div class="message-avatar">${avatar}</div>
         <div class="message-content">${escapeHtml(content)}</div>
     `;
-    
-    // 如果是空状态，先清空
+
+    // 空状態の場合は先にクリア
     const emptyState = elements.chatMessages.querySelector('.empty-state');
     if (emptyState) {
         elements.chatMessages.innerHTML = '';
     }
-    
+
     elements.chatMessages.appendChild(messageDiv);
     scrollToBottom();
 }
@@ -372,31 +477,31 @@ function scrollToBottom() {
     elements.chatMessages.scrollTop = elements.chatMessages.scrollHeight;
 }
 
-// ==================== 聊天功能 ====================
+// ==================== チャット機能 ====================
 
 async function sendMessage() {
     const message = elements.chatInput.value.trim();
-    
+
     if (!message || state.isLoading) {
         return;
     }
-    
-    // 清空输入框
+
+    // 入力欄をクリア
     elements.chatInput.value = '';
-    
-    // 添加用户消息到UI
+
+    // ユーザーのメッセージをUIに追加
     appendMessageToUI('user', message);
-    
-    // 保存到状态
+
+    // 状態に保存
     state.messages.push({ role: 'user', content: message });
-    
-    // 显示加载状态
+
+    // 読み込み状態を表示
     state.isLoading = true;
     showLoading();
-    
+
     try {
-        // 调用API（服务端会根据session_id自动加载聊天记录）
-        const response = await fetch(`${API_BASE_URL}/chat`, {
+        // APIを呼び出す（サーバー側がsession_idに応じて会話履歴を自動で読み込みます）
+        const response = await apiFetch(`${API_BASE_URL}/chat`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -404,32 +509,32 @@ async function sendMessage() {
                 message: message
             })
         });
-        
+
         if (!response.ok) {
-            throw new Error('AI响应失败');
+            throw new Error('AIの応答に失敗しました');
         }
-        
+
         const result = await response.json();
-        
-        // 隐藏加载状态
+
+        // 読み込み状態を隠す
         hideLoading();
-        
+
         if (result.code === 200) {
-            // 添加AI回复到UI
+            // AIの返信をUIに追加
             appendMessageToUI('assistant', result.data);
-            
-            // 更新本地状态
+
+            // ローカル状態を更新
             state.messages.push({ role: 'assistant', content: result.data });
         } else {
-            throw new Error(result.message || 'AI响应失败');
+            throw new Error(result.message || 'AIの応答に失敗しました');
         }
-        
+
     } catch (error) {
-        console.error('发送消息失败:', error);
+        console.error('メッセージの送信に失敗しました:', error);
         hideLoading();
-        showError('发送消息失败，请重试');
-        
-        // 移除失败的用户消息
+        showError('メッセージの送信に失敗しました。もう一度お試しください');
+
+        // 失敗したユーザーメッセージを削除
         state.messages.pop();
         renderMessages();
     } finally {
@@ -437,7 +542,7 @@ async function sendMessage() {
     }
 }
 
-// ==================== 工具函数 ====================
+// ==================== ユーティリティ関数 ====================
 
 function escapeHtml(text) {
     const div = document.createElement('div');
