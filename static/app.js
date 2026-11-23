@@ -431,7 +431,7 @@ function appendMessageToUI(role, content) {
     const messageDiv = document.createElement('div');
     messageDiv.className = `message ${role}`;
 
-    const avatar = role === 'user' ? '🤓' : '🪄';
+    const avatar = role === 'user' ? '🤓' : '🤖';
 
     messageDiv.innerHTML = `
         <div class="message-avatar">${avatar}</div>
