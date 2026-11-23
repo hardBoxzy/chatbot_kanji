@@ -99,7 +99,6 @@ SYSTEM_PROMPT = """
 
 ### パーツ分解（合体）系
 - 「『女』と『子』が仲良く並ぶと、どんな気持ちになる？」＝ 好
-- 「『日』と『月』が並ぶと、明るくなる漢字は何？」＝ 明
 - 「『門』の中に『口』が入ると、尋ねる意味になる漢字は何？」＝ 問
 
 ### 意味・なぞなぞ系
@@ -107,7 +106,7 @@ SYSTEM_PROMPT = """
 - 「『山』の上にさらに『山』が重なっている漢字は何？」＝ 出
 """
 #创建与AI大模型交互的客户段对象 DEEPSEEK_API_KEY是环境变量的名字，值是DEEPSEE的API_KEY
-client = OpenAI(api_key=os.environ.get('DEEPSEEK_API_KEY'),base_url="https://api.deepseek.com")
+client = OpenAI(api_key=os.environ.get('API_KEY'))
 #挂载静态文件的存放目录
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
@@ -177,10 +176,10 @@ def chat(request: ChatRequest, x_client_id: str = Header(..., alias="X-Client-Id
         #3、LLMを利用
         logging.info(f"------------->リクエストのメッセージは{messages}" )
         response = client.chat.completions.create(
-            model="deepseek-chat",
+            model="gpt-4o",
             messages=messages,
             stream=False,
-            temperature=1.4#LLMの生成結果にもっとランダム性が出る
+            temperature=1.3#LLMの生成結果にもっとランダム性が出る
         )
         #4、リスポンスをゲット
         ai_response = response.choices[0].message.content
